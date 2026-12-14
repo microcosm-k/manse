@@ -72,7 +72,13 @@ button{cursor:pointer}
 .day .pill{font-size:clamp(22px,4vw,30px);font-weight:950;line-height:1.12;margin:2px auto;display:inline-flex;flex-direction:column}
 .day .pill span{padding:0 4px}
 .day .bottom{font-size:11px;color:#1940e8;margin-top:3px}
+.day.no-son{background:#fff8f8}
+.day.no-son .date{color:#dc4054}
+.no-son-label{display:block;background:#ffe5e9;color:#d52e49;border-radius:4px;padding:2px 1px;margin:3px 0;font-size:10px;font-weight:900;line-height:1.3}
+.calendar-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 10px;border-top:1px solid var(--line);font-size:11px;color:#666}
+.calendar-legend .no-son-sample{color:#d52e49;background:#ffe5e9;padding:3px 6px;border-radius:4px;font-weight:900}
 .day-detail{padding:9px 11px;background:#f7faff;border-top:1px solid #dce8fa;font-size:13px;line-height:1.7}
+.day-detail .detail-no-son{color:#d52e49;font-weight:900}
 .luck-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));overflow:auto}
 .luck-cell{border:1px solid var(--line);text-align:center;min-width:0;padding:5px 1px}
 .luck-cell .age{font-size:11px;color:#555}
@@ -91,6 +97,7 @@ button{cursor:pointer}
  .day .god{font-size:9px}
  .day .pill{font-size:22px}
  .day .bottom{font-size:10px}
+ .no-son-label{font-size:9px;padding:2px 0}
  .month-cell .pair{font-size:17px}
  .pillar .stem,.pillar .branch{font-size:43px}
  .pillar .hidden-stems{font-size:10px}
@@ -146,8 +153,13 @@ button{cursor:pointer}
  </div>
  <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
  <div class="calendar" id="calendar"></div>
+ <div class="calendar-legend">
+  <span>간지 색상은 오행 구분</span>
+  <span class="no-son-sample">손없는 날</span>
+  <span>음력 9·10·19·20·29·30일</span>
+ </div>
  <div class="day-detail" id="dayDetail">날짜를 선택하면 해당 날짜의 일진이 표시됩니다.</div>
- <div class="note">※ 날짜를 누르면 해당 날짜의 일진이 선택됩니다. 월주는 절기 절입 시점에 따라 달라집니다.</div>
+ <div class="note">※ 손없는 날은 음력 날짜의 끝자리가 9 또는 0인 날입니다. 날짜를 누르면 해당 날짜의 일진과 음력 정보가 표시됩니다.</div>
 </section>
 
 <section id="luckTab" class="section hidden">
@@ -237,6 +249,29 @@ function calcDate(y,m,d){
  const v={...input,year:y,month:m,day:d,hour:12,minute:0,isLunar:false,isLeapMonth:false};
  return calculateFourPillars(v);
 }
+
+/* 음력 날짜와 손없는 날 판별 */
+function getLunarInfo(y,m,d){
+ try{
+  const ld=solarToLunar(y,m,d);
+  const lunarDay=Number(ld.day);
+  return {
+   year:ld.year,
+   month:ld.month,
+   day:lunarDay,
+   isLeapMonth:!!ld.isLeapMonth,
+   isNoSonDay:[9,10,19,20,29,30].includes(lunarDay)
+  };
+ }catch(e){
+  console.warn("음력 날짜 변환 실패:",y,m,d,e);
+  return null;
+ }
+}
+function lunarText(info,full=false){
+ if(!info)return "음력 변환 정보 없음";
+ const prefix=full?"음력 ":"음 ";
+ return `${prefix}${full?info.year+"년 ":""}${info.month}월 ${info.day}일${info.isLeapMonth?" (윤달)":""}`;
+}
 function renderPillars(r){
  const o=r.toObject(),day=chars(o.day)[0];
  $("pillars").innerHTML=[
@@ -284,41 +319,82 @@ function renderYear(){
 function renderCalendar(){
  const value=$("calendarMonth").value;
  if(!value)return;
+
  const [y,m]=value.split("-").map(Number);
- const first=new Date(y,m-1,1),last=new Date(y,m,0),offset=first.getDay();
+ const first=new Date(y,m-1,1);
+ const last=new Date(y,m,0);
+ const offset=first.getDay();
+
  $("calendarTitle").textContent=`일진 ${y}년 ${m}월`;
+
  let html="";
- for(let i=0;i<offset;i++)html+='<div class="day empty"></div>';
+
+ for(let i=0;i<offset;i++){
+  html+='<div class="day empty"></div>';
+ }
+
  for(let d=1;d<=last.getDate();d++){
-  const o=calcDate(y,m,d).toObject(),[s,b]=chars(o.day);
-  let lunar="";
-  try{const ld=solarToLunar(y,m,d);lunar=`음 ${ld.month}/${ld.day}${ld.isLeapMonth?" 윤":""}`}catch{}
+  const o=calcDate(y,m,d).toObject();
+  const [s,b]=chars(o.day);
+  const lunar=getLunarInfo(y,m,d);
+  const noSon=!!(lunar&&lunar.isNoSonDay);
+
+  const lunarLabel=lunar
+   ?`음 ${lunar.month}/${lunar.day}${lunar.isLeapMonth?" 윤":""}`
+   :"음력 정보 없음";
+
   const key=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
   const today=key===new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
-  html+=`<div class="day ${selectedDate===key?"selected":""}" data-date="${key}">
-   <div class="top"><span class="date">${d}${today?" ●":""}</span><span class="god">${tenGod(chars(o.day)[0],s)}</span></div>
-   <div class="lunar">${lunar}</div>
-   <div class="pill"><span class="${color(s)}">${s}</span><span class="${color(b)}">${b}</span></div>
-   <div class="bottom">${o.day}</div></div>`;
+
+  html+=`<div class="day ${noSon?"no-son":""} ${selectedDate===key?"selected":""}" data-date="${key}">
+   <div class="top">
+    <span class="date">${d}${today?" ●":""}</span>
+    <span class="god">${tenGod(chars(o.day)[0],s)}</span>
+   </div>
+   <div class="lunar">${lunarLabel}</div>
+   ${noSon?'<div class="no-son-label">손없는 날</div>':""}
+   <div class="pill">
+    <span class="${color(s)}">${s}</span>
+    <span class="${color(b)}">${b}</span>
+   </div>
+   <div class="bottom">${o.day}</div>
+  </div>`;
  }
+
  $("calendar").innerHTML=html;
- document.querySelectorAll(".day[data-date]").forEach(el=>el.addEventListener("click",()=>{
-  selectedDate=el.dataset.date;
-  const [yy,mm,dd]=selectedDate.split("-").map(Number);
-  const o=calcDate(yy,mm,dd).toObject();
-  let lunar="";
-  try{const ld=solarToLunar(yy,mm,dd);lunar=`음력 ${ld.year}년 ${ld.month}월 ${ld.day}일${ld.isLeapMonth?" (윤달)":""}`}catch{}
-  $("dayDetail").innerHTML=`<b>${yy}년 ${mm}월 ${dd}일 · ${lunar}</b><br>연주 ${o.year} · 월주 ${o.month} · 일주 <b>${o.day}</b>`;
-  renderCalendar();
- }));
+
+ document.querySelectorAll(".day[data-date]").forEach(el=>{
+  el.addEventListener("click",()=>{
+   selectedDate=el.dataset.date;
+   const [yy,mm,dd]=selectedDate.split("-").map(Number);
+   const o=calcDate(yy,mm,dd).toObject();
+   const lunar=getLunarInfo(yy,mm,dd);
+   const noSon=!!(lunar&&lunar.isNoSonDay);
+
+   $("dayDetail").innerHTML=
+    `<b>${yy}년 ${mm}월 ${dd}일 · ${lunarText(lunar,true)}</b><br>`+
+    `연주 ${o.year} · 월주 ${o.month} · 일주 <b>${o.day}</b>`+
+    (noSon?'<br><span class="detail-no-son">● 손없는 날입니다.</span>':"");
+
+   renderCalendar();
+  });
+ });
+
  if(!selectedDate||!selectedDate.startsWith(`${y}-${String(m).padStart(2,"0")}`)){
-  const now=new Date(),d=(now.getFullYear()===y&&now.getMonth()+1===m)?now.getDate():1;
+  const now=new Date();
+  const d=(now.getFullYear()===y&&now.getMonth()+1===m)?now.getDate():1;
   selectedDate=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
  }
- const [yy,mm,dd]=selectedDate.split("-").map(Number),o=calcDate(yy,mm,dd).toObject();
- let lunar="";
- try{const ld=solarToLunar(yy,mm,dd);lunar=`음력 ${ld.year}년 ${ld.month}월 ${ld.day}일${ld.isLeapMonth?" (윤달)":""}`}catch{}
- $("dayDetail").innerHTML=`<b>${yy}년 ${mm}월 ${dd}일 · ${lunar}</b><br>연주 ${o.year} · 월주 ${o.month} · 일주 <b>${o.day}</b>`;
+
+ const [yy,mm,dd]=selectedDate.split("-").map(Number);
+ const o=calcDate(yy,mm,dd).toObject();
+ const lunar=getLunarInfo(yy,mm,dd);
+ const noSon=!!(lunar&&lunar.isNoSonDay);
+
+ $("dayDetail").innerHTML=
+  `<b>${yy}년 ${mm}월 ${dd}일 · ${lunarText(lunar,true)}</b><br>`+
+  `연주 ${o.year} · 월주 ${o.month} · 일주 <b>${o.day}</b>`+
+  (noSon?'<br><span class="detail-no-son">● 손없는 날입니다.</span>':"");
 }
 function renderMonthStrip(){
  const [y,m]=$("calendarMonth").value.split("-").map(Number);
@@ -344,18 +420,34 @@ function calculate(){
   const [y,m,d]=$("birthDate").value.split("-").map(Number);
   const [hh,mi]=($("birthTime").value||"09:00").split(":").map(Number);
   if(!y||!m||!d)throw new Error("생년월일을 입력해 주세요.");
-  input={year:y,month:m,day:d,hour:hh,minute:mi,gender:$("gender").value,dayBoundary:$("dayBoundary").value};
+
+  input={
+   year:y,month:m,day:d,hour:hh,minute:mi,
+   gender:$("gender").value,
+   dayBoundary:$("dayBoundary").value
+  };
+
   if($("calType").value==="lunar"){
    input.isLunar=true;
    input.isLeapMonth=$("leap").value==="true";
   }
+
   if($("trueSolar").checked){
-   input.trueSolarTime={longitude:Number($("longitude").value),applyEquationOfTime:true,applyHistoricalDst:true};
+   input.trueSolarTime={
+    longitude:Number($("longitude").value),
+    applyEquationOfTime:true,
+    applyHistoricalDst:true
+   };
   }
+
   result=calculateFourPillars(input);
-  $("birthLine").textContent=`${y}년 ${m}월 ${d}일 ${String(hh).padStart(2,"0")}:${String(mi).padStart(2,"0")} · ${$("gender").selectedOptions[0].textContent}`;
+
+  $("birthLine").textContent=
+   `${y}년 ${m}월 ${d}일 ${String(hh).padStart(2,"0")}:${String(mi).padStart(2,"0")} · ${$("gender").selectedOptions[0].textContent}`;
+
   $("status").className="status";
   $("status").textContent="계산 성공 · 절기 경계 및 한국 기준 역법 적용";
+
   renderAll();
  }catch(e){
   $("status").className="status error";
@@ -364,23 +456,48 @@ function calculate(){
  }
 }
 $("calculate").addEventListener("click",calculate);
-$("calType").addEventListener("change",()=>$("leapWrap").classList.toggle("hidden",$("calType").value!=="lunar"));
+
+$("calType").addEventListener("change",()=>{
+ $("leapWrap").classList.toggle("hidden",$("calType").value!=="lunar");
+});
+
 $("prevMonth").addEventListener("click",()=>{
- const [y,m]=$("calendarMonth").value.split("-").map(Number),d=new Date(y,m-2,1);
+ const [y,m]=$("calendarMonth").value.split("-").map(Number);
+ const d=new Date(y,m-2,1);
  $("calendarMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
- selectedDate=null;renderCalendar();renderMonthStrip();
+ selectedDate=null;
+ renderCalendar();
+ renderMonthStrip();
 });
+
 $("nextMonth").addEventListener("click",()=>{
- const [y,m]=$("calendarMonth").value.split("-").map(Number),d=new Date(y,m,1);
+ const [y,m]=$("calendarMonth").value.split("-").map(Number);
+ const d=new Date(y,m,1);
  $("calendarMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
- selectedDate=null;renderCalendar();renderMonthStrip();
+ selectedDate=null;
+ renderCalendar();
+ renderMonthStrip();
 });
-$("calendarMonth").addEventListener("change",()=>{selectedDate=null;renderCalendar();renderMonthStrip()});
+
+$("calendarMonth").addEventListener("change",()=>{
+ selectedDate=null;
+ renderCalendar();
+ renderMonthStrip();
+});
+
 $("yearGo").addEventListener("click",renderYear);
-document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{
- document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
- ["calendar","luck","year"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==b.dataset.tab));
-}));
+
+document.querySelectorAll("#tabs button").forEach(b=>{
+ b.addEventListener("click",()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>{
+   x.classList.toggle("active",x===b);
+  });
+  ["calendar","luck","year"].forEach(t=>{
+   $(t+"Tab").classList.toggle("hidden",t!==b.dataset.tab);
+  });
+ });
+});
+
 $("calendarMonth").value="2026-12";
 calculate();
 </script>
