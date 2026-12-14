@@ -1,0 +1,388 @@
+
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>만세력 · manse</title>
+<style>
+:root{--line:#f2bdc8;--blue:#183ee8;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.wrap{max-width:900px;margin:auto;padding:10px 12px 36px}
+header{padding:14px 4px 12px;border-bottom:3px solid #8c1f25;margin-bottom:12px}
+.brand{font-size:23px;font-weight:900;color:#8c1f25}
+.subtitle{font-size:12px;color:#888;margin-top:3px}
+.panel{border:1px solid var(--line);margin:10px 0;background:#fff}
+.panel-title{background:#e96782;color:#fff;padding:9px 11px;font-weight:850;font-size:14px}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:11px}
+label{display:block;font-size:11px;color:#666;font-weight:750;margin-bottom:4px}
+input,select{width:100%;min-width:0;border:1px solid #ddd;border-radius:8px;padding:9px 7px;font:inherit;background:white}
+.check{grid-column:1/-1;font-size:12px;color:#666;display:flex;align-items:center;gap:7px}
+.check input{width:auto}
+button{cursor:pointer}
+.primary{border:0;background:#263ed9;color:#fff;border-radius:8px;padding:11px 16px;font-weight:850}
+.calculate{margin:0 11px 10px;width:calc(100% - 22px);font-size:15px}
+.status{padding:8px 11px;background:#f7faff;border-top:1px solid #dce8fa;color:#38527c;font-size:12px}
+.status.error{color:#a33;background:#fff3f3}
+.birthline{background:#e96782;color:#fff;padding:9px 11px;font-weight:800;font-size:14px}
+.pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pillar{text-align:center;border:1px solid var(--line);min-width:0}
+.pillar .name{background:#fff2f5;font-weight:900;padding:7px 2px;font-size:13px}
+.pillar .god{padding:5px 1px;color:#173de5;font-size:12px;font-weight:850;min-height:27px}
+.pillar .stem,.pillar .branch{font-size:clamp(39px,8vw,66px);font-weight:950;line-height:1.16}
+.pillar .stem small,.pillar .branch small{display:block;font-size:11px;color:#777;font-weight:500}
+.pillar .hidden-stems{padding:6px 1px;border-top:1px solid var(--line);font-size:11px;line-height:1.6;min-height:48px}
+.pillar .ten-bottom{border-top:1px solid var(--line);padding:6px 1px;font-weight:800;font-size:12px}
+.el-목{background:#aaf09f}
+.el-화{background:#f8d8e2}
+.el-토{background:#fff6a7}
+.el-금{background:#ddd}
+.el-수{background:#dceeff}
+.element-legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px;font-size:11px;color:#666}
+.summary{padding:10px;font-size:12px;line-height:1.7;color:#555}
+.tabs{display:flex;gap:5px;overflow:auto;padding:9px 0}
+.tabs button{flex:1;min-width:max-content;border:1px solid #ddd;background:#fff;border-radius:20px;padding:8px 12px;font-weight:800;color:#555}
+.tabs button.active{background:#263ed9;color:#fff;border-color:#263ed9}
+.section{border:1px solid var(--line);margin-bottom:12px}
+.section h3{margin:0;padding:8px 10px;background:#fff2f5;font-size:14px;color:#9b384c}
+.month-strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));overflow:hidden}
+.month-cell{border:1px solid var(--line);text-align:center;min-width:0;padding:4px 1px}
+.month-cell .m{font-size:11px;color:#555}
+.month-cell .g{font-size:11px;color:#1740e8;font-weight:850;min-height:25px}
+.month-cell .pair{font-size:clamp(17px,3.5vw,25px);font-weight:950;line-height:1.3}
+.month-cell .pair span{display:block}
+.month-cell .b{font-size:11px;color:#b65a62;min-height:23px}
+.month-cell.selected{outline:3px solid #183ee8;outline-offset:-3px;border-radius:10px}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;gap:8px;flex-wrap:wrap}
+.calendar-head strong{font-size:15px}
+.calendar-head .nav{display:flex;align-items:center;gap:7px}
+.calendar-head button{border:1px solid #ddd;background:#fff;border-radius:7px;padding:5px 10px}
+.weekdays,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.weekdays div{text-align:center;background:#ddd;border:1px solid var(--line);padding:6px 0;font-weight:900;font-size:12px}
+.weekdays div:first-child{color:#e22}
+.weekdays div:last-child{color:#a65d20}
+.day{position:relative;border:1px solid var(--line);min-height:105px;padding:4px 3px;text-align:center;overflow:hidden;background:#fffdfd;cursor:pointer}
+.day.empty{background:#fff}
+.day.selected{outline:3px solid #183ee8;outline-offset:-3px;border-radius:9px}
+.day .top{display:flex;justify-content:space-between;gap:1px;font-size:11px;font-weight:850}
+.day .date{font-size:15px}
+.day .god{font-size:10px;color:#1740e8}
+.day .lunar{color:#65b5ed;font-size:12px;text-align:left;margin:3px 0}
+.day .pill{font-size:clamp(22px,4vw,30px);font-weight:950;line-height:1.12;margin:2px auto;display:inline-flex;flex-direction:column}
+.day .pill span{padding:0 4px}
+.day .bottom{font-size:11px;color:#1940e8;margin-top:3px}
+.day-detail{padding:9px 11px;background:#f7faff;border-top:1px solid #dce8fa;font-size:13px;line-height:1.7}
+.luck-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));overflow:auto}
+.luck-cell{border:1px solid var(--line);text-align:center;min-width:0;padding:5px 1px}
+.luck-cell .age{font-size:11px;color:#555}
+.luck-cell .god{font-size:11px;color:#1740e8;font-weight:850}
+.luck-cell .pair{font-size:clamp(19px,4vw,28px);font-weight:950;line-height:1.25}
+.luck-cell .pair span{display:block}
+.luck-cell .start{font-size:11px;color:#666}
+.year-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));overflow:auto}
+.note{font-size:11px;color:#888;padding:8px}
+.hidden{display:none!important}
+@media(max-width:560px){
+ .wrap{padding:7px 7px 28px}
+ .form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .day{min-height:88px;padding:3px 1px}
+ .day .date{font-size:13px}
+ .day .god{font-size:9px}
+ .day .pill{font-size:22px}
+ .day .bottom{font-size:10px}
+ .month-cell .pair{font-size:17px}
+ .pillar .stem,.pillar .branch{font-size:43px}
+ .pillar .hidden-stems{font-size:10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand">MANSE · 나의 만세력</div>
+ <div class="subtitle">사주 원국 · 대운 · 세운 · 월운 · 음력 일진 달력</div>
+</header>
+
+<section class="panel">
+ <div class="panel-title">출생 정보</div>
+ <div class="form">
+  <div><label>달력</label><select id="calType"><option value="solar">양력</option><option value="lunar">음력</option></select></div>
+  <div><label>성별</label><select id="gender"><option value="female">여자</option><option value="male">남자</option></select></div>
+  <div><label>생년월일</label><input id="birthDate" type="date" value="1989-09-24"></div>
+  <div><label>출생 시각</label><input id="birthTime" type="time" value="09:00"></div>
+  <div id="leapWrap" class="hidden"><label>음력 윤달</label><select id="leap"><option value="false">평달</option><option value="true">윤달</option></select></div>
+  <div class="check"><input id="trueSolar" type="checkbox" checked><label for="trueSolar" style="margin:0">진태양시 보정 (서울 126.978°E)</label></div>
+  <div><label>출생지 경도</label><input id="longitude" type="number" step=".001" value="126.978"></div>
+  <div><label>자시 기준</label><select id="dayBoundary"><option value="midnight">자정 기준</option><option value="jasi">야자시</option><option value="splitJasi">일주 당일·시주 다음 날</option></select></div>
+ </div>
+ <button class="primary calculate" id="calculate">정확한 만세력 계산하기</button>
+ <div class="status" id="status">계산 엔진을 불러오는 중입니다…</div>
+</section>
+
+<section class="panel">
+ <div class="birthline" id="birthLine">1989년 9월 24일 09:00 · 여자</div>
+ <div class="pillars" id="pillars"></div>
+ <div class="element-legend"><span>🟩 목</span><span>🟥 화</span><span>🟨 토</span><span>⬜ 금</span><span>🟦 수</span></div>
+ <div class="summary" id="summary"></div>
+</section>
+
+<div class="tabs" id="tabs">
+ <button class="active" data-tab="calendar">월운·달력</button>
+ <button data-tab="luck">대운</button>
+ <button data-tab="year">세운</button>
+</div>
+
+<section id="calendarTab" class="section">
+ <h3>월운</h3>
+ <div class="month-strip" id="monthStrip"></div>
+ <div class="calendar-head">
+  <strong id="calendarTitle">일진 달력</strong>
+  <div class="nav">
+   <button id="prevMonth">‹</button>
+   <input id="calendarMonth" type="month" value="2026-12" style="width:145px;padding:5px">
+   <button id="nextMonth">›</button>
+  </div>
+ </div>
+ <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+ <div class="calendar" id="calendar"></div>
+ <div class="day-detail" id="dayDetail">날짜를 선택하면 해당 날짜의 일진이 표시됩니다.</div>
+ <div class="note">※ 날짜를 누르면 해당 날짜의 일진이 선택됩니다. 월주는 절기 절입 시점에 따라 달라집니다.</div>
+</section>
+
+<section id="luckTab" class="section hidden">
+ <h3>대운</h3>
+ <div class="summary" id="luckSummary"></div>
+ <div class="luck-grid" id="luckGrid"></div>
+</section>
+
+<section id="yearTab" class="section hidden">
+ <h3>세운</h3>
+ <div class="calendar-head">
+  <strong>연도별 세운</strong>
+  <div class="nav"><input id="yearInput" type="number" value="2026" min="1800" max="2300" style="width:100px"><button id="yearGo">조회</button></div>
+ </div>
+ <div class="year-grid" id="yearGrid"></div>
+ <div class="summary" id="yearInfo"></div>
+</section>
+
+<footer class="note">사주 계산은 역법에 따른 간지 데이터이며, 해석은 학파에 따라 달라질 수 있습니다.</footer>
+</div>
+
+<script type="module">
+import {
+ calculateFourPillars, solarToLunar, getTenGod, getBranchTenGod,
+ getHeavenlyStemElement, getEarthlyBranchElement,
+ getHeavenlyStemYinYang, getEarthlyBranchYinYang
+} from "https://esm.sh/manseryeok@2.0.0";
+
+const $=id=>document.getElementById(id);
+const stems=[..."갑을병정무기경신임계"];
+const branches=[..."자축인묘진사오미신유술해"];
+
+const hidden={
+ 자:["계"],축:["계","신","기"],인:["무","병","갑"],묘:["갑","을"],
+ 진:["을","계","무"],사:["무","경","병"],오:["병","기","정"],미:["정","을","기"],
+ 신:["무","임","경"],유:["경","신"],술:["신","정","무"],해:["무","갑","임"]
+};
+
+const stages=["장생","목욕","관대","건록","제왕","쇠","병","사","묘","절","태","양"];
+const growthStart={갑:"해",을:"오",병:"인",정:"유",무:"인",기:"유",경:"사",신:"자",임:"신",계:"묘"};
+
+let input=null,result=null,selectedDate=null;
+
+function chars(p){
+ if(!p)return ["?","?"];
+ if(typeof p==="string")return [...p.replace(/주/g,"").slice(0,2)];
+ if(p.heavenlyStem&&p.earthlyBranch){
+  const s=typeof p.heavenlyStem==="string"?p.heavenlyStem:p.heavenlyStem.korean||p.heavenlyStem.name;
+  const b=typeof p.earthlyBranch==="string"?p.earthlyBranch:p.earthlyBranch.korean||p.earthlyBranch.name;
+  return [s,b];
+ }
+ return ["?","?"];
+}
+function element(c){
+ try{return stems.includes(c)?getHeavenlyStemElement(c):getEarthlyBranchElement(c)}
+ catch{return ""}
+}
+function yinYang(c){
+ try{return stems.includes(c)?getHeavenlyStemYinYang(c):getEarthlyBranchYinYang(c)}
+ catch{return ""}
+}
+function color(c){return "el-"+element(c)}
+function tenGod(day,target,branch=false){
+ try{return branch?getBranchTenGod(day,target):getTenGod(day,target)}
+ catch{return "—"}
+}
+function twelveStage(day,branch){
+ const start=branches.indexOf(growthStart[day]),idx=branches.indexOf(branch);
+ const yang=stems.indexOf(day)%2===0;
+ const distance=yang?(idx-start+12)%12:(start-idx+12)%12;
+ return stages[distance];
+}
+function pillarCard(label,p,day){
+ const [s,b]=chars(p),subs=hidden[b]||[];
+ const subHtml=subs.map(x=>`<span class="${color(x)}">${x}</span> <small>${tenGod(day,x)}</small>`).join("　");
+ return `<div class="pillar">
+  <div class="name">${label}</div>
+  <div class="god">${tenGod(day,s)}</div>
+  <div class="stem ${color(s)}">${s}<small>${element(s)} · ${yinYang(s)}</small></div>
+  <div class="branch ${color(b)}">${b}<small>${element(b)} · ${yinYang(b)}</small></div>
+  <div class="hidden-stems">${subHtml||"—"}</div>
+  <div class="ten-bottom">${tenGod(day,b,true)}</div>
+  <div class="ten-bottom">${twelveStage(day,b)}</div>
+ </div>`;
+}
+function calcDate(y,m,d){
+ const v={...input,year:y,month:m,day:d,hour:12,minute:0,isLunar:false,isLeapMonth:false};
+ return calculateFourPillars(v);
+}
+function renderPillars(r){
+ const o=r.toObject(),day=chars(o.day)[0];
+ $("pillars").innerHTML=[
+  ["시주",o.hour],["일주",o.day],["월주",o.month],["년주",o.year]
+ ].map(([n,p])=>pillarCard(n,p,day)).join("");
+ const v=r.voidBranches||[];
+ $("summary").innerHTML=
+  `일간(日干): <b>${day}</b> · 오행: ${element(day)} · 음양: ${yinYang(day)}<br>`+
+  `공망: <b>${Array.isArray(v)?v.join(" · "):"확인 불가"}</b><br>`+
+  `십신은 계산 라이브러리 결과, 장간과 12운성은 전통 배정표를 적용합니다. 신살은 이 계산 엔진에서 제공하지 않아 임의로 표시하지 않습니다.`;
+}
+function renderLuck(r){
+ const l=r.luckPillars;
+ if(!l||!Array.isArray(l.pillars)){
+  $("luckSummary").textContent="대운 데이터가 계산 엔진에서 반환되지 않았습니다.";
+  $("luckGrid").innerHTML="";
+  return;
+ }
+ $("luckSummary").innerHTML=`대운 방향: <b>${l.forward?"순행":"역행"}</b> · 대운 시작: <b>${l.startAge}세</b>`;
+ const day=chars(r.toObject().day)[0];
+ $("luckGrid").innerHTML=l.pillars.map(p=>{
+  const [s,b]=chars(p.korean);
+  return `<div class="luck-cell"><div class="age">${p.age}세</div>
+   <div class="god">${tenGod(day,s)}</div>
+   <div class="pair"><span class="${color(s)}">${s}</span><span class="${color(b)}">${b}</span></div>
+   <div class="start">${p.korean}</div></div>`;
+ }).join("");
+}
+function renderYear(){
+ const year=Number($("yearInput").value);
+ if(!Number.isInteger(year)||year<1800||year>2300){
+  $("yearInfo").textContent="사주 계산 가능 범위인 1800~2300년을 입력해 주세요.";
+  return;
+ }
+ let html="";
+ for(let y=year-4;y<year+6;y++){
+  const o=calcDate(y,7,1).toObject(),[s,b]=chars(o.year);
+  html+=`<div class="luck-cell"><div class="age">${y}년</div><div class="god">세운</div>
+   <div class="pair"><span class="${color(s)}">${s}</span><span class="${color(b)}">${b}</span></div></div>`;
+ }
+ $("yearGrid").innerHTML=html;
+ const o=calcDate(year,7,1).toObject();
+ $("yearInfo").innerHTML=`${year}년의 연주: <b>${o.year}</b><br>연주 경계는 양력 1월 1일이 아니라 입춘 절입 순간입니다.`;
+}
+function renderCalendar(){
+ const value=$("calendarMonth").value;
+ if(!value)return;
+ const [y,m]=value.split("-").map(Number);
+ const first=new Date(y,m-1,1),last=new Date(y,m,0),offset=first.getDay();
+ $("calendarTitle").textContent=`일진 ${y}년 ${m}월`;
+ let html="";
+ for(let i=0;i<offset;i++)html+='<div class="day empty"></div>';
+ for(let d=1;d<=last.getDate();d++){
+  const o=calcDate(y,m,d).toObject(),[s,b]=chars(o.day);
+  let lunar="";
+  try{const ld=solarToLunar(y,m,d);lunar=`음 ${ld.month}/${ld.day}${ld.isLeapMonth?" 윤":""}`}catch{}
+  const key=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const today=key===new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
+  html+=`<div class="day ${selectedDate===key?"selected":""}" data-date="${key}">
+   <div class="top"><span class="date">${d}${today?" ●":""}</span><span class="god">${tenGod(chars(o.day)[0],s)}</span></div>
+   <div class="lunar">${lunar}</div>
+   <div class="pill"><span class="${color(s)}">${s}</span><span class="${color(b)}">${b}</span></div>
+   <div class="bottom">${o.day}</div></div>`;
+ }
+ $("calendar").innerHTML=html;
+ document.querySelectorAll(".day[data-date]").forEach(el=>el.addEventListener("click",()=>{
+  selectedDate=el.dataset.date;
+  const [yy,mm,dd]=selectedDate.split("-").map(Number);
+  const o=calcDate(yy,mm,dd).toObject();
+  let lunar="";
+  try{const ld=solarToLunar(yy,mm,dd);lunar=`음력 ${ld.year}년 ${ld.month}월 ${ld.day}일${ld.isLeapMonth?" (윤달)":""}`}catch{}
+  $("dayDetail").innerHTML=`<b>${yy}년 ${mm}월 ${dd}일 · ${lunar}</b><br>연주 ${o.year} · 월주 ${o.month} · 일주 <b>${o.day}</b>`;
+  renderCalendar();
+ }));
+ if(!selectedDate||!selectedDate.startsWith(`${y}-${String(m).padStart(2,"0")}`)){
+  const now=new Date(),d=(now.getFullYear()===y&&now.getMonth()+1===m)?now.getDate():1;
+  selectedDate=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+ }
+ const [yy,mm,dd]=selectedDate.split("-").map(Number),o=calcDate(yy,mm,dd).toObject();
+ let lunar="";
+ try{const ld=solarToLunar(yy,mm,dd);lunar=`음력 ${ld.year}년 ${ld.month}월 ${ld.day}일${ld.isLeapMonth?" (윤달)":""}`}catch{}
+ $("dayDetail").innerHTML=`<b>${yy}년 ${mm}월 ${dd}일 · ${lunar}</b><br>연주 ${o.year} · 월주 ${o.month} · 일주 <b>${o.day}</b>`;
+}
+function renderMonthStrip(){
+ const [y,m]=$("calendarMonth").value.split("-").map(Number);
+ let html="";
+ for(let mm=1;mm<=12;mm++){
+  const o=calcDate(y,mm,15).toObject(),[s,b]=chars(o.month);
+  html+=`<div class="month-cell ${mm===m?"selected":""}">
+   <div class="m">${mm}월</div><div class="g">${tenGod(chars(o.day)[0],s)}</div>
+   <div class="pair"><span class="${color(s)}">${s}</span><span class="${color(b)}">${b}</span></div>
+   <div class="b">${o.month}</div></div>`;
+ }
+ $("monthStrip").innerHTML=html;
+}
+function renderAll(){
+ renderPillars(result);
+ renderLuck(result);
+ renderCalendar();
+ renderMonthStrip();
+ renderYear();
+}
+function calculate(){
+ try{
+  const [y,m,d]=$("birthDate").value.split("-").map(Number);
+  const [hh,mi]=($("birthTime").value||"09:00").split(":").map(Number);
+  if(!y||!m||!d)throw new Error("생년월일을 입력해 주세요.");
+  input={year:y,month:m,day:d,hour:hh,minute:mi,gender:$("gender").value,dayBoundary:$("dayBoundary").value};
+  if($("calType").value==="lunar"){
+   input.isLunar=true;
+   input.isLeapMonth=$("leap").value==="true";
+  }
+  if($("trueSolar").checked){
+   input.trueSolarTime={longitude:Number($("longitude").value),applyEquationOfTime:true,applyHistoricalDst:true};
+  }
+  result=calculateFourPillars(input);
+  $("birthLine").textContent=`${y}년 ${m}월 ${d}일 ${String(hh).padStart(2,"0")}:${String(mi).padStart(2,"0")} · ${$("gender").selectedOptions[0].textContent}`;
+  $("status").className="status";
+  $("status").textContent="계산 성공 · 절기 경계 및 한국 기준 역법 적용";
+  renderAll();
+ }catch(e){
+  $("status").className="status error";
+  $("status").textContent=`계산 실패: ${e.message}`;
+  console.error(e);
+ }
+}
+$("calculate").addEventListener("click",calculate);
+$("calType").addEventListener("change",()=>$("leapWrap").classList.toggle("hidden",$("calType").value!=="lunar"));
+$("prevMonth").addEventListener("click",()=>{
+ const [y,m]=$("calendarMonth").value.split("-").map(Number),d=new Date(y,m-2,1);
+ $("calendarMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+ selectedDate=null;renderCalendar();renderMonthStrip();
+});
+$("nextMonth").addEventListener("click",()=>{
+ const [y,m]=$("calendarMonth").value.split("-").map(Number),d=new Date(y,m,1);
+ $("calendarMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+ selectedDate=null;renderCalendar();renderMonthStrip();
+});
+$("calendarMonth").addEventListener("change",()=>{selectedDate=null;renderCalendar();renderMonthStrip()});
+$("yearGo").addEventListener("click",renderYear);
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
+ ["calendar","luck","year"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==b.dataset.tab));
+}));
+$("calendarMonth").value="2026-12";
+calculate();
+</script>
+</body>
+</html>
